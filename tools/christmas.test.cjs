@@ -11,6 +11,7 @@ function harness(query='',missingDance=false,hour=12) {
   const context={globalAlpha:1,setTransform(){},clearRect(){},rotate(){},
     save(){alphaStack.push(this.globalAlpha);},restore(){this.globalAlpha=alphaStack.pop();},
     beginPath(){},arc(...args){calls.push(['prop',...args]);},fill(){},
+    createRadialGradient(){return {addColorStop(){}};},
     translate(...p){translations.push(p);},scale(...p){scales.push(p);},
     drawImage(...args){calls.push([...args,this.globalAlpha]);},fillRect(...args){calls.push(['erase',...args,this.globalAlpha]);}};
   const canvas={style:{},dataset:{},setAttribute(){},getContext(){return context;}};
@@ -36,7 +37,7 @@ function harness(query='',missingDance=false,hour=12) {
 const healthy={v:123,low:70,stale:false,fresh:true};
 test('each authored scene animates, including the sixteen-frame walk',async()=>{
   const names=harness().api.sceneNames;
-  assert.equal(names.length,8);
+  assert.equal(names.length,12);
   for(const name of names) {
     const h=harness('?fast&xscene='+name); h.api.reading(healthy); await h.api.setEnabled(true);
     const seen=[new Set(),new Set()];
@@ -53,7 +54,7 @@ test('each authored scene animates, including the sixteen-frame walk',async()=>{
     }
     assert.deepEqual(h.created,['canvas']);
     assert.ok(h.calls.some(c=>c[0]==='erase'&&c[1]===33&&c[2]===438),'graph must be erased from overlay');
-    if(name.startsWith('snow'))assert.ok(h.calls.some(c=>c[0]==='prop'),'snow interaction needs a prop');
+    if(['snowball-takeover','snowflake-sneeze'].includes(name))assert.ok(h.calls.some(c=>c[0]==='prop'),'snow interaction needs a prop');
   }
 });
 test('a walking dog advances continuously and masks stay outside the reading details',async()=>{
@@ -122,6 +123,36 @@ test('dance preview starts promptly and the animals travel, hop, and dance on di
   assert.ok(frames.every(set=>set.size>=14));
   assert.ok(x.every(set=>set.size>=20),'both dancers travel beyond their idle marks');
   assert.ok(duet>100 && different/duet>.85,'overlapping dance beats rarely share a frame index');
+});
+test('the new Christmas scenes draw their props and both cuddles settle the animals together',async()=>{
+  const scenes={
+    'gift-box-surprise':['gift-box','gift-lid'],
+    'lantern-cuddle':['lantern'],
+    'snowbank-snuggle':[],
+    'snowman-helper':['snowman']
+  };
+  for(const [name,props] of Object.entries(scenes)){
+    const h=harness('?demo&fast&xscene='+name);
+    h.api.reading(healthy);
+    await h.api.setEnabled(true);
+    let cuddled=0;
+    const visible=new Set();
+    for(let t=40;t<28500;t+=40){
+      h.clearCalls();
+      h.step(t);
+      const d=h.canvas.dataset;
+      if(d.scene!==name)continue;
+      for(const prop of props){
+        if(h.calls.some(c=>c[0]?.url?.includes('/'+prop+'.png')))visible.add(prop);
+      }
+      if(d.millieFrame==='15' && d.winstonFrame==='15'){
+        const [m,w]=h.translations.slice(-2);
+        if(Math.abs(m[0]-w[0])<120)cuddled++;
+      }
+    }
+    assert.deepEqual([...visible],props);
+    if(['lantern-cuddle','snowbank-snuggle'].includes(name))assert.ok(cuddled>35,name);
+  }
 });
 test('missing dance artwork leaves every original vignette and animal working',async()=>{
   const h=harness('?fast&xscene=babydoll-dance',true);h.api.reading(healthy);await h.api.setEnabled(true);

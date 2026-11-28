@@ -1,6 +1,6 @@
 # Christmas animal artwork
 
-The current duet uses built-in ImageGen artwork based on the approved likeness reference. `millie-dance-v3.png` has 16 upright steps, broad forepaw sweeps, planted turns, kicks and dips. `winston-dance-v3.png` has 16 separate cross-steps, one-foot balances, star jumps, points and a bow. `millie-acting.png` has 16 sniff, paw push, play bow, reach, sneeze and greeting poses. Each prompt called for a clean transparent 4×4 sheet, natural animal paws and proportions, the matching hat or scarf, consistent character scale and a grounded baseline. Scene timings and travel are authored separately for each animal in `christmas.js`.
+The current duet uses built-in ImageGen artwork based on the approved likeness reference. `millie-dance-v4.png` has 16 upright steps, broad forepaw sweeps, planted turns, kicks and dips. `winston-dance-v4.png` has 16 separate cross-steps, one-foot balances, star jumps, points and a bow. `millie-acting-v2.png` has 16 sniff, paw push, play bow, reach, sneeze and greeting poses. Each prompt called for a clean transparent 4×4 sheet, natural animal paws and proportions, the matching hat or scarf, consistent character scale and a grounded baseline. Scene timings and travel are authored separately for each animal in `christmas.js`.
 
 Generated with the built-in image generation tool from the user-approved, less exaggerated illustration of Millie and Winston, based on their photographs. The generated sprite drawings are new illustrations, not photo cutouts. Both finished sheets are 1536×1536 transparent PNGs containing 4×4 frames of 384×384 pixels.
 
@@ -39,3 +39,9 @@ New art generated with the built-in image generation tool from the same approved
 - `millie-dance-v2.png`, `winston-dance-v2.png`: separate 4×4 continuous front-facing upright cycles. Same head size, torso length and stance baseline across all frames. Frames 0–7: small incremental left/right step-touches with swinging forepaws and knee bounce. Frames 8–15: shoulder dips, gradually extend one pointing paw, return through center, extend opposite paw, return to first pose. One coherent smooth loop, not disconnected gestures; preserve likeness, adult proportions and Christmas accessories. Full transparent padding and no floor/shadows/text.
 
 New dance frames loop at 12 fps for exactly 10 seconds, with 0.8-second transitions on either side. Original twelve scenes plus the existing dance remain, with `rabbit-lookout`, `rabbit-face-wash`, and `playful-follow` added. Review checks cover fixed size during changing/pulsing number bounds, hop takeoff/landing, all sixteen scenes, dance duration/synchronization, quiet modes, and optional-art failure.
+
+## November 28 clipping repair and prop artwork
+
+The two dance sheets and Millie's acting sheet were repacked from the original ImageGen artwork. Each pose was cut around its connected alpha silhouette instead of the nominal source grid. This preserves hats, ears and paws that extend across cell boundaries. Each sheet uses a shared scale, a common foot baseline and transparent padding.
+
+The built-in ImageGen prompt requested one transparent 2×2 atlas of softly painted woodland Christmas props. It specified an open burgundy and gold gift box, a matching detached bow lid, an antique brass candle lantern, and a two-snowball snowman with a burgundy scarf. Each prop was cropped into its own transparent PNG in this folder as `gift-box.png`, `gift-lid.png`, `lantern.png` and `snowman.png`.

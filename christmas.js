@@ -24,8 +24,8 @@ window.GD_CHRISTMAS = (() => {
   const assets = images(['millie','winston']);
   const danceAssets = images(['millie-dance-v2','winston-dance-v2']);
   const riseAssets = images(['millie-dance','winston-dance']);
-  const duetAssets = images(['millie-dance-v3','winston-dance-v3']);
-  const actingAssets = images(['millie-acting']);
+  const duetAssets = images(['millie-dance-v4','winston-dance-v4']);
+  const actingAssets = images(['millie-acting-v2']);
   const rabbitBehaviors = images(['winston-behaviors']);
   const extras = images(['millie-walk-v3','winston-play']);
   const waitForImages = list => Promise.all(list.map(image => new Promise(resolve => {
@@ -34,6 +34,11 @@ window.GD_CHRISTMAS = (() => {
     image.onerror = () => resolve(false);
   })));
   const loaded = waitForImages(assets);
+  const [giftBox,giftLid,lantern,snowman]=images(['gift-box','gift-lid','lantern','snowman']);
+  const winterPropReady = {};
+  waitForImages([giftBox,giftLid]).then(results=>{ winterPropReady.gift=results.every(Boolean); });
+  waitForImages([lantern]).then(([ready])=>{ winterPropReady.lantern=ready; });
+  waitForImages([snowman]).then(([ready])=>{ winterPropReady.snowman=ready; });
   let activeTheme='christmas', thanksgivingArt;
   const harvest = () => activeTheme==='thanksgiving';
   function loadThanksgiving() {
@@ -73,7 +78,9 @@ window.GD_CHRISTMAS = (() => {
   const firstSceneDelay = () => demoScene ? 400 : rnd(8000,15000)*fast;
   const resetScene = () => { scene=null; pumpkin=null; };
   const ease = t => t*t*(3-2*t);
+  const progress = (age,start,duration) => Math.max(0,Math.min(1,(age-start)/duration));
   const homes = () => homePositions;
+  const screenMargin = who => (sizes[who]*(harvest()?.45:.47)+(harvest()?0:3))/width;
   const box = (id,pad = 0) => {
     const el = document.getElementById(id);
     if (!el) return null;
@@ -116,7 +123,7 @@ window.GD_CHRISTMAS = (() => {
         t += ms; return api;
       },
       dance(frames,ms,to,lift=0) {
-        const edge=sizes[who]*.45/width;
+        const edge=screenMargin(who);
         to=Math.max(edge,Math.min(1-edge,to));
         segments.push({t,d:ms,x0:x,x1:to,dir,frames,fps:frames.length*1000/ms,sheet:duetReady?6:1,lift});
         t+=ms; x=to; return api;
@@ -133,7 +140,7 @@ window.GD_CHRISTMAS = (() => {
         return api;
       },
       go(to,pace=1) {
-        const edge=sizes[who]*.45/width;
+        const edge=screenMargin(who);
         to=Math.max(edge,Math.min(1-edge,to));
         if (Math.abs(to-x)*width<1) return api;
         const hops=Math.max(1,Math.ceil(Math.abs(to-x)*width/(sizes[who]*.75)));
@@ -204,6 +211,50 @@ window.GD_CHRISTMAS = (() => {
         .hold([9,10,11,12,13,14,15],1750,4,5).home();
       m.hold(14,1300).face(1).act([0,4,5,5,6,7,0],2100,[8,10,10,10,11,8,8]).home();
     }],
+    ['gift-box-surprise',(m,w)=>{
+      const x=.49;
+      m.hold(14,550).go(x-sizes[0]*.38/width,2.1).face(1)
+        .act([0,1,1],800,[8,10,10]);
+      const pop=m.duration;
+      m.act([2,3,0,8,9,0],1600,[10,8,11,11,11,8]).hold(13,700).home();
+      w.hold(8,900).go(x+sizes[1]*.58/width).face(-1).hold([10,8,11],Math.max(360,pop-w.duration+260),3)
+        .hold(WALK,520,1000/65,playReady?5:0).hold([8,11,13,8],1420,3).home();
+      return {kind:'gift',x,pop,exit:Math.max(m.duration,w.duration)-1150};
+    },'gift'],
+    ['lantern-cuddle',(m,w)=>{
+      const spot=.235;
+      const beside=spot+sizes[0]*.34/width;
+      m.go(spot,1.65).face(1).act([4,5,7],780,[8,10,14]).hold(14,650);
+      w.hold(8,1300).go(beside).face(-1).hold([10,8,14],1050,3);
+      const settle=Math.max(m.duration,w.duration);
+      if(m.duration<settle)m.hold(14,settle-m.duration);
+      if(w.duration<settle)w.hold(14,settle-w.duration);
+      m.hold(14,720).hold(15,2900).hold(14,940).home();
+      w.hold(14,1500).hold(15,2550).hold(8,580).go(.46).home();
+      return {kind:'lantern',x:spot-sizes[0]*.48/width,exit:Math.max(m.duration,w.duration)-1050};
+    },'lantern'],
+    ['snowbank-snuggle',(m,w)=>{
+      const spot=Math.min(.85,1-screenMargin(0));
+      const beside=spot-sizes[0]*.33/width;
+      w.hold(8,500).go(beside).face(1).hold([8,11,9,14],1450,2.8);
+      m.hold(14,330).go(spot,2.1).face(-1).act([0,4,5,7],1120,[8,10,10,14]);
+      const settle=Math.max(m.duration,w.duration);
+      if(w.duration<settle)w.hold(14,settle-w.duration);
+      if(m.duration<settle)m.hold(14,settle-m.duration);
+      m.hold(14,660).hold(15,2600).hold(14,900).home();
+      w.hold(14,1140).hold(15,2400).hold(8,620).home();
+    }],
+    ['snowman-helper',(m,w)=>{
+      const x=.59;
+      w.go(x+sizes[1]*.63/width).face(-1).hold([8,10,11,10,8],1580,3.2);
+      const nudge=w.duration-940;
+      w.hold([0,1,2,3],820,5,2).hold([3,2,1,0],740,5.5,2).home();
+      m.hold(14,800).go(x-sizes[0]*.38/width,2.05).face(1)
+        .act([0,8,8,10,10,11,12,0],2030,[8,11,11,10,9,8,12,8]);
+      const exit=m.duration;
+      m.home();
+      return {kind:'snowman',x,nudge,exit};
+    },'snowman'],
     [DANCE,(m,w) => {
       const [left,right]=homes();
       // Millie starts the two-step. Winston watches, then makes his own entrance.
@@ -294,8 +345,10 @@ window.GD_CHRISTMAS = (() => {
       ? THANKSGIVING_SCENES.filter(([, ,prop])=>!prop || thanksgivingArt[prop+'Ready'])
       : SCENES.filter(s => (s[0] !== DANCE || danceReady) &&
       (s[0] !== 'binky-and-bow' || playReady) &&
-      (!['rabbit-lookout','rabbit-face-wash','playful-follow'].includes(s[0]) || behaviorReady));
+      (!['rabbit-lookout','rabbit-face-wash','playful-follow','snowman-helper'].includes(s[0]) || behaviorReady) &&
+      (!s[2] || winterPropReady[s[2]]));
     if (demoScene && !harvest() && forced===DANCE && dancePending) return;
+    if (demoScene && !harvest() && SCENES.some(([name,,prop])=>name===forced && prop && winterPropReady[prop]===undefined)) return;
     if (demoScene && harvest() &&
         THANKSGIVING_SCENES.some(([name,,prop])=>name===forced && prop && thanksgivingArt[prop+'Ready']===undefined)) return;
     const followsPerch = harvest() && pumpkin && !pumpkin.exit;
@@ -424,9 +477,69 @@ window.GD_CHRISTMAS = (() => {
     ctx.drawImage(image,-size/2,-size/2,size,size);
     ctx.restore();
   }
-  function paintProp(now) {
+  function paintWinterAsset(image,x,ground,w,angle=0) {
+    const h=w*image.naturalHeight/image.naturalWidth;
+    ctx.save();
+    ctx.translate(x,ground);
+    ctx.rotate(angle);
+    ctx.drawImage(image,-w/2,-h,w,h);
+    ctx.restore();
+  }
+  function paintWinterProp(now) {
     const prop=scene?.prop;
     if(!prop)return;
+    const age=now-scene.start;
+    const x=prop.x*width;
+    const unit=sizes[1];
+    if(prop.kind==='gift'){
+      const enter=progress(age,0,870);
+      const leave=progress(age,prop.exit,1150);
+      const lidPop=progress(age,prop.pop,720);
+      const w=unit*.77;
+      const ground=floor-(1-enter**2)*(floor+w)-Math.sin(progress(age,870,340)*Math.PI)*w*.10;
+      const slide=ease(leave)*(width-x+w);
+      paintWinterAsset(giftBox,x+slide,ground,w,Math.sin(enter*Math.PI)*.13);
+      const lidX=x+slide+ease(lidPop)*w*.57;
+      const lidHeight=w*(.60+Math.sin(Math.PI*lidPop)*.86-.60*ease(lidPop));
+      paintWinterAsset(giftLid,lidX,ground-lidHeight,w*1.03,-.36*Math.sin(Math.PI*lidPop)+.18*ease(lidPop));
+      if(lidPop>0 && lidPop<1){
+        ctx.save();
+        ctx.globalAlpha=(1-lidPop)*.85;
+        ctx.fillStyle='#ffda8a';
+        for(let i=-2;i<=2;i++){
+          ctx.beginPath();
+          ctx.arc(x+i*w*lidPop*.36,ground-w*(.62+Math.sin(lidPop*Math.PI*.77)*.78)+Math.abs(i)*4,Math.max(1,w*.025),0,2*Math.PI);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }else if(prop.kind==='lantern'){
+      const arrive=ease(progress(age,0,1300));
+      const leave=ease(progress(age,prop.exit,1050));
+      const w=unit*.43;
+      const lampX=x-(1-arrive+leave)*(x+w);
+      const radius=unit*.48;
+      const glow=ctx.createRadialGradient(lampX,floor-w*.5,0,lampX,floor-w*.5,radius);
+      const light=.18+.035*Math.sin(age/160)+.015*Math.sin(age/71);
+      glow.addColorStop(0,`rgba(255,190,102,${light})`);
+      glow.addColorStop(1,'rgba(255,190,102,0)');
+      ctx.fillStyle=glow;
+      ctx.fillRect(lampX-radius,floor-w*.5-radius,radius*2,radius*2);
+      paintWinterAsset(lantern,lampX,floor,w,-.10*Math.sin(arrive*Math.PI));
+    }else if(prop.kind==='snowman'){
+      const arrive=ease(progress(age,0,1550));
+      const leave=progress(age,prop.exit,1320);
+      const wobble=progress(age,prop.nudge,900);
+      const w=unit*.84;
+      const slide=(1-arrive+ease(leave))*(width-x+w);
+      const tilt=Math.sin(wobble*Math.PI*4)*(1-wobble)*.24;
+      const lift=Math.sin(leave*Math.PI)*w*.45;
+      paintWinterAsset(snowman,x+slide,floor-lift,w,tilt+leave*.67-.11*Math.sin(Math.PI*arrive));
+    }
+  }
+  function paintProp(now) {
+    const prop=scene?.prop;
+    if(!prop || (prop.kind!=='ball' && prop.kind!=='flake'))return;
     const elapsed=now-scene.start;
     if(elapsed<prop.start || elapsed>prop.start+prop.duration)return;
     const u=(elapsed-prop.start)/prop.duration;
@@ -462,6 +575,7 @@ window.GD_CHRISTMAS = (() => {
     // Reading and bedtime states select poses, without fading the animals.
     ctx.globalAlpha = 1;
     if (harvest()) { paintPumpkin(now,false); paintHarvestProp(now); }
+    else paintWinterProp(now);
     for (let who=0;who<2;who++) {
       const s=sample(who,now);
       paint(who,s);
@@ -484,12 +598,13 @@ window.GD_CHRISTMAS = (() => {
     floor=box('chartwrap').y-3;
     // Lock scale to viewport geometry, never to the pulsing number's bounds.
     const headroom=Math.max(12,floor-Math.max(...protectedRects.slice(1,3).map(r=>r.y+r.h))-12);
-    const rabbitClearance=harvest()?1.60:.84;
-    sizes=[Math.min(height*.56,width*.38,headroom/.84),Math.min(height*.221,width*.195,headroom/rabbitClearance)];
+    const dogClearance=harvest()?.84:.95;
+    const rabbitClearance=harvest()?1.60:1.11;
+    sizes=[Math.min(height*.56,width*.38,headroom/dogClearance),Math.min(height*.221,width*.195,headroom/rabbitClearance)];
     homePositions=width<height?[.20,.85]:[.16,.90];
     // Keep the full larger silhouette within the screen edges.
-    homePositions[0]=Math.min(.45*sizes[0]/width,1-.45*sizes[0]/width);
-    homePositions[1]=Math.min(homePositions[1],1-.45*sizes[1]/width);
+    homePositions[0]=screenMargin(0);
+    homePositions[1]=Math.min(homePositions[1],1-screenMargin(1));
   }
   function loop(now) {
     raf=0;
